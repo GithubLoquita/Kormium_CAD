@@ -13,22 +13,36 @@ import { SettingsModal, KernelArchitectureModal } from './components/SettingsAnd
 import { Viewport3D } from './viewport/Viewport3D';
 import { SketcherModal } from './sketcher/SketcherModal';
 import { DrawingSheetView } from './drawing/DrawingSheetView';
+import { SiteNavbar } from './site/SiteNavbar';
+import { SiteFooter } from './site/SiteFooter';
+import { LandingPage } from './site/LandingPage';
+import {
+  ContactPage,
+  DocumentationPage,
+  DownloadPage,
+  EnterprisePage,
+  LegalPage,
+  PricingPage,
+  ProductsPage,
+  ResourcesPage,
+  SolutionsPage,
+} from './site/MarketingPages';
+import {
+  DashboardPage,
+  ForgotPasswordPage,
+  LoginPage,
+  SignUpPage,
+} from './site/AuthAndDashboardPages';
 import { useCadStore } from './store/cadStore';
+import { usePlatformStore } from './store/platformStore';
 
-export default function App() {
+const CadEditorShell: React.FC = () => {
   const workspaceView = useCadStore((s) => s.workspaceView);
-  const theme = useCadStore((s) => s.theme);
-
   const [leftWidth, setLeftWidth] = useState(252);
   const [rightWidth, setRightWidth] = useState(280);
   const dragRef = useRef<{ side: 'left' | 'right'; startX: number; startW: number } | null>(null);
 
-  // Sync theme class on root element
-  useEffect(() => {
-    document.documentElement.classList.toggle('dark', theme === 'dark');
-  }, [theme]);
-
-  // Global CAD keyboard shortcuts
+  // Global CAD editor keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
@@ -46,7 +60,6 @@ export default function App() {
         store.saveCurrentProject();
         return;
       }
-
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         if (isEditingText) return;
         e.preventDefault();
@@ -54,14 +67,12 @@ export default function App() {
         else store.undo();
         return;
       }
-
       if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'y') {
         if (isEditingText) return;
         e.preventDefault();
         store.redo();
         return;
       }
-
       if (e.key === 'Escape') {
         if (store.isSketcherOpen) store.setSketcherOpen(false);
         else if (store.isSettingsOpen) store.setSettingsOpen(false);
@@ -69,11 +80,9 @@ export default function App() {
         else store.selectFeature(null);
         return;
       }
-
       if (isEditingText || store.isSketcherOpen || store.isSettingsOpen || store.isKernelModalOpen) {
         return;
       }
-
       if (store.workspaceView !== 'editor') return;
 
       if (e.key === 'Delete' || e.key === 'Backspace') {
@@ -99,7 +108,6 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
-  // Resizable sidebar drag listeners
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
       const drag = dragRef.current;
@@ -139,46 +147,29 @@ export default function App() {
         <TopToolbar />
       </div>
 
-      {/* Main Workspace Area */}
       {workspaceView === 'editor' && (
         <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex min-h-0 flex-1">
-            {/* Left Sidebar */}
-            <div
-              className="hidden h-full shrink-0 md:block"
-              style={{ width: `${leftWidth}px` }}
-            >
+            <div className="hidden h-full shrink-0 md:block" style={{ width: `${leftWidth}px` }}>
               <LeftSidebar />
             </div>
-
-            {/* Left Resize Handle */}
             <div
               onMouseDown={(e) => startResize('left', e)}
               className="hidden w-1 shrink-0 cursor-col-resize transition-colors hover:bg-[var(--k-primary)]/40 md:block"
               title="Drag to resize sidebar"
             />
-
-            {/* Central 3D Viewport */}
             <main className="relative min-w-0 flex-1">
               <Viewport3D />
             </main>
-
-            {/* Right Resize Handle */}
             <div
               onMouseDown={(e) => startResize('right', e)}
               className="hidden w-1 shrink-0 cursor-col-resize transition-colors hover:bg-[var(--k-primary)]/40 lg:block"
               title="Drag to resize properties panel"
             />
-
-            {/* Right Properties Panel */}
-            <div
-              className="hidden h-full shrink-0 lg:block"
-              style={{ width: `${rightWidth}px` }}
-            >
+            <div className="hidden h-full shrink-0 lg:block" style={{ width: `${rightWidth}px` }}>
               <RightPropertiesPanel />
             </div>
           </div>
-
           <BottomPanel />
         </div>
       )}
@@ -195,10 +186,100 @@ export default function App() {
         </main>
       )}
 
-      {/* Modals */}
       <SketcherModal />
       <SettingsModal />
       <KernelArchitectureModal />
+    </div>
+  );
+};
+
+export default function App() {
+  const route = usePlatformStore((s) => s.route);
+  const syncFromLocation = usePlatformStore((s) => s.syncFromLocation);
+  const theme = useCadStore((s) => s.theme);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle('dark', theme === 'dark');
+  }, [theme]);
+
+  useEffect(() => {
+    const onPopState = () => syncFromLocation();
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [syncFromLocation]);
+
+  // Dedicated full-viewport desktop CAD Editor
+  if (route === '/editor') {
+    return <CadEditorShell />;
+  }
+
+  // Auth pages render standalone clean screens without footer clutter
+  const isAuthPage = route === '/login' || route === '/signup' || route === '/forgot-password';
+
+  let pageContent: React.ReactNode;
+  switch (route) {
+    case '/products':
+      pageContent = <ProductsPage focus="all" />;
+      break;
+    case '/products/sketcher':
+      pageContent = <ProductsPage focus="sketcher" />;
+      break;
+    case '/products/part-design':
+      pageContent = <ProductsPage focus="part-design" />;
+      break;
+    case '/products/assembly':
+      pageContent = <ProductsPage focus="assembly" />;
+      break;
+    case '/solutions':
+      pageContent = <SolutionsPage />;
+      break;
+    case '/enterprise':
+      pageContent = <EnterprisePage />;
+      break;
+    case '/pricing':
+      pageContent = <PricingPage />;
+      break;
+    case '/resources':
+      pageContent = <ResourcesPage />;
+      break;
+    case '/documentation':
+      pageContent = <DocumentationPage />;
+      break;
+    case '/download':
+      pageContent = <DownloadPage />;
+      break;
+    case '/contact':
+      pageContent = <ContactPage />;
+      break;
+    case '/privacy':
+      pageContent = <LegalPage kind="privacy" />;
+      break;
+    case '/terms':
+      pageContent = <LegalPage kind="terms" />;
+      break;
+    case '/login':
+      pageContent = <LoginPage />;
+      break;
+    case '/signup':
+      pageContent = <SignUpPage />;
+      break;
+    case '/forgot-password':
+      pageContent = <ForgotPasswordPage />;
+      break;
+    case '/dashboard':
+      pageContent = <DashboardPage />;
+      break;
+    case '/':
+    default:
+      pageContent = <LandingPage />;
+      break;
+  }
+
+  return (
+    <div className="k-bg k-text flex min-h-screen w-full flex-col">
+      <SiteNavbar />
+      <main className="flex-1">{pageContent}</main>
+      {!isAuthPage && <SiteFooter />}
     </div>
   );
 }

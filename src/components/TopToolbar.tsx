@@ -23,6 +23,8 @@ import {
   Cuboid,
 } from 'lucide-react';
 import { useCadStore } from '../store/cadStore';
+import { usePlatformStore } from '../store/platformStore';
+import { KroniumLogo } from './KroniumLogo';
 import type { FeatureType, WorkspaceView } from '../cad/types';
 
 export const TopToolbar: React.FC = () => {
@@ -32,6 +34,8 @@ export const TopToolbar: React.FC = () => {
   const future = useCadStore((s) => s.future);
   const theme = useCadStore((s) => s.theme);
   const workspaceView = useCadStore((s) => s.workspaceView);
+  const navigate = usePlatformStore((s) => s.navigate);
+  const user = usePlatformStore((s) => s.user);
 
   const newBlankProject = useCadStore((s) => s.newBlankProject);
   const saveCurrentProject = useCadStore((s) => s.saveCurrentProject);
@@ -109,36 +113,11 @@ export const TopToolbar: React.FC = () => {
       {/* Left: Brand & File Controls */}
       <div className="flex min-w-0 items-center gap-2">
         <button
-          onClick={() => setWorkspaceView('editor')}
-          className="flex shrink-0 items-center gap-2 pr-2"
-          title="KRONIUM CAD — Design Beyond Dimensions"
+          onClick={() => navigate(user ? '/dashboard' : '/')}
+          className="flex shrink-0 items-center pr-2"
+          title={user ? 'Back to Dashboard' : 'Back to KRONIUM CAD Home'}
         >
-          <svg
-            width="20"
-            height="20"
-            viewBox="0 0 24 24"
-            fill="none"
-            className="shrink-0"
-            aria-hidden="true"
-          >
-            <path
-              d="M12 2L20.66 7V17L12 22L3.34 17V7L12 2Z"
-              stroke="var(--k-primary)"
-              strokeWidth="2"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M12 6.5L16.76 9.25V14.75L12 17.5L7.24 14.75V9.25L12 6.5Z"
-              fill="var(--k-accent)"
-              fillOpacity="0.22"
-              stroke="var(--k-accent)"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span className="text-[13px] font-bold tracking-[0.06em] whitespace-nowrap k-text">
-            KRONIUM CAD
-          </span>
+          <KroniumLogo size={22} />
         </button>
 
         <div className="k-border h-5 w-px border-r" />
